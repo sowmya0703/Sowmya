@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Library Management — Demo UI</title>
+    <style>
+         :root {
+            --bg: #0f172a;
+            --card: #0b1220;
+            --muted: #94a3b8;
+            --accent: #60a5fa;
+            --accent-2: #7c3aed;
+            --glass: rgba(255, 255, 255, 0.04);
+            --success: #22c55e;
+            --danger: #ef4444;
+            --radius: 12px;
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+        }
+        
+        * {
+            box-sizing: border-box
+        }
+        
+        html,
+        body {
+            height: 100%;
+            margin: 0;
+            background: linear-gradient(180deg, #071024 0%, #07162b 100%);
+            color: #e6eef8
+        }
+        
+        .app {
+            max-width: 1100px;
+            margin: 28px auto;
+            padding: 24px;
+            border-radius: 18px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.01));
+            box-shadow: 0 8px 30px rgba(2, 6, 23, 0.6)
+        }
+        
+        header {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+            margin-bottom: 18px
+        }
+        
+        .logo {
+            width: 56px;
+            height: 56px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            color: #032;
+            box-shadow: 0 6px 18px rgba(92, 88, 248, 0.12)
+        }
+        
+        h1 {
+            font-size: 20px;
+            margin: 0
+        }
+        
+        p.lead {
+            margin: 0;
+            color: var(--muted);
+            font-size: 13px
+        }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 20px
+        }
+        
+        .card {
+            background: var(--card);
+            padding: 14px;
+            border-radius: 12px
+        }
+        /* Sidebar */
+        
+        .sidebar nav {
+            display: flex;
+            flex-direction: column;
+            gap: 8px
+        }
+        
+        .nav-btn {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            border-radius: 10px;
+            color: var(--muted);
+            cursor: pointer
+        }
+        
+        .nav-btn.active {
+            background: var(--glass);
+            color: #e6eef8
+        }
+        
+        .small {
+            font-size: 12px;
+            color: var(--muted)
+        }
+        
+        .search {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px
+        }
+        
+        input[type=text],
+        select {
+            width: 100%;
+            padding: 10px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            background: transparent;
+            color: inherit
+        }
+        /* content area */
+        
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px
+        }
+        
+        .controls {
+            display: flex;
+            gap: 8px
+        }
+        
+        button {
+            background: linear-gradient(90deg, var(--accent), var(--accent-2));
+            border: none;
+            padding: 10px 12px;
+            border-radius: 10px;
+            color: #022;
+            cursor: pointer;
+            font-weight: 600
+        }
+        
+        button.ghost {
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            color: var(--muted);
+            font-weight: 500
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 8px
+        }
+        
+        th,
+        td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px dashed rgba(255, 255, 255, 0.03);
+            font-size: 14px
+        }
+        
+        th {
+            color: var(--muted);
+            font-weight: 600;
+            font-size: 13px
+        }
+        
+        .muted {
+            color: var(--muted)
+        }
+        
+        .pill {
+            display: inline-block;
+            padding: 6px 8px;
+            border-radius: 999px;
+            font-size: 12px
+        }
+        
+        .available {
+            background: rgba(34, 197, 94, 0.12);
+            color: var(--success)
+        }
+        
+        .checked {
+            background: rgba(239, 68, 68, 0.08);
+            color: var(--danger)
+        }
+        
+        form.row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px
+        }
+        
+        label {
+            font-size: 12px;
+            color: var(--muted);
+            display: block;
+            margin-bottom: 6px
+        }
+        
+        .form-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px
+        }
+        
+        .empty {
+            padding: 28px;
+            border-radius: 10px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.01), rgba(255, 255, 255, 0.02));
+            text-align: center;
+            color: var(--muted)
+        }
+        /* responsive */
+        
+        @media (max-width:900px) {
+            .grid {
+                grid-template-columns: 1fr
+            }
+            .sidebar {
+                order: 2
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app">
+        <header>
+            <div class="logo">L</div>
+            <div>
+                <h1>Library Management — Demo</h1>
+                <p class="lead">Client-side UI demo. Data is stored locally in your browser (localStorage).</p>
+            </div>
+        </header>
+
+        <div class="grid">
+            <aside class="sidebar card">
+                <div><strong>Library</strong> <span class="small">— Books & Members</span></div>
+                <nav style="margin-top:12px">
+                    <div class="nav-btn active" data-view="books">📚 Books</div>
+                    <div class="nav-btn" data-view="members">🧑 Members</div>
+                    <div class="nav-btn" data-view="loans">🔁 Loans</div>
+                </nav>
+
+                <div style="margin-top:12px">
+                    <div class="small">Quick add book</div>
+                    <div style="margin-top:8px">
+                        <input id="quick-title" type="text" placeholder="Title" />
+                        <input id="quick-author" type="text" placeholder="Author" style="margin-top:6px" />
+                        <div style="display:flex;gap:8px;margin-top:8px">
+                            <input id="quick-copies" type="text" placeholder="Copies" style="width:80px" />
+                            <button id="quick-add">Add</button>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <main class="card content-area">
+                <div class="toolbar">
+                    <div>
+                        <strong id="view-title">Books</strong>
+                        <div class="small" id="view-sub">Manage book inventory and availability</div>
+                    </div>
+                    <div class="controls">
+                        <input id="search" type="text" placeholder="Search title, author or isbn" />
+                        <button id="new-btn">New</button>
+                        <button class="ghost" id="export">Export JSON</button>
+                    </div>
+                </div>
+
+                <div id="books-view">
+                    <table id="books-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Title</th>
+                                <th>Author</th>
+                                <th>Copies</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <div id="members-view" style="display:none">
+                    <div style="display:flex;justify-content:space-between;align-items:center">
+                        <div><strong>Members</strong>
+                            <div class="small">Add and manage members</div>
+                        </div>
+                        <div style="display:flex;gap:8px">
+                            <input id="member-name" type="text" placeholder="Name" />
+                            <input id="member-email" type="text" placeholder="Email" />
+                            <button id="add-member">Add</button>
+                        </div>
+                    </div>
+                    <table id="members-table" style="margin-top:12px">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Joined</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <div id="loans-view" style="display:none">
+                    <div style="display:flex;gap:8px;align-items:center">
+                        <div style="flex:1">
+                            <label class="small">Loan a book</label>
+                            <div style="display:flex;gap:8px">
+                                <select id="loan-book"></select>
+                                <select id="loan-member"></select>
+                                <button id="loan-btn">Loan</button>
+                            </div>
+                        </div>
+                        <div style="width:260px;text-align:right">
+                            <div class="small">Default loan: 14 days</div>
+                        </div>
+                    </div>
+
+                    <table id="loans-table" style="margin-top:12px">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Book</th>
+                                <th>Member</th>
+                                <th>Due</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <div id="empty" class="empty" style="display:none">No items yet — use the New button or quick add on the left.</div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        // Simple client-side demo: stores data in localStorage
+        const STORAGE_KEY = 'lib_demo_v1';
+        const DEFAULTS = {
+            books: {},
+            members: {},
+            loans: {},
+            counters: {
+                b: 1,
+                m: 1,
+                l: 1
+            }
+        };
+
+        function load() {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            return raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(DEFAULTS));
+        }
+
+        function save(state) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        }
+
+        let state = load();
+
+        // Utils
+        function id(prefix) {
+            const n = state.counters[prefix]++;
+            save(state);
+            return prefix.toUpperCase() + n;
+        }
+
+        function todayStr() {
+            return new Date().toISOString().slice(0, 10);
+        }
+
+        function daysFromNow(days) {
+            const d = new Date();
+            d.setDate(d.getDate() + days);
+            return d.toISOString().slice(0, 10);
+        }
+
+        // DOM refs
+        const navs = document.querySelectorAll('.nav-btn');
+        const booksView = document.getElementById('books-view');
+        const membersView = document.getElementById('members-view');
+        const loansView = document.getElementById('loans-view');
+        const viewTitle = document.getElementById('view-title');
+        const viewSub = document.getElementById('view-sub');
+        const booksTableBody = document.querySelector('#books-table tbody');
+        const membersTableBody = document.querySelector('#members-table tbody');
+        const loansTableBody = document.querySelector('#loans-table tbody');
+        const searchInput = document.getElementById('search');
+
+        function render() {
+            // Books
+            booksTableBody.innerHTML = '';
+            const query = searchInput.value.trim().toLowerCase();
+            const bookKeys = Object.keys(state.books).sort();
+            if (bookKeys.length === 0) {
+                document.getElementById('empty').style.display = 'block';
+            } else document.getElementById('empty').style.display = 'none';
+            bookKeys.forEach(idk => {
+                const b = state.books[idk];
+                const text = (idk + ' ' + b.title + ' ' + b.author + ' ' + (b.isbn || '')).toLowerCase();
+                if (query && !text.includes(query)) return;
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td>${idk}</td><td>${b.title}</td><td class="muted">${b.author}</td><td>${b.copies_available}/${b.copies_total}</td><td><button data-id="${idk}" class="edit">Edit</button> <button data-id="${idk}" class="del">Delete</button></td>`;
+                booksTableBody.appendChild(tr);
+            });
+
+            // Members
+            membersTableBody.innerHTML = '';
+            Object.keys(state.members).sort().forEach(mid => {
+                const m = state.members[mid];
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td>${mid}</td><td>${m.name}</td><td class="muted">${m.email||''}</td><td class="muted">${m.joined}</td><td><button data-id="${mid}" class="delm">Remove</button></td>`;
+                membersTableBody.appendChild(tr);
+            });
+
+            // Loans
+            loansTableBody.innerHTML = '';
+            Object.keys(state.loans).sort().forEach(lid => {
+                const L = state.loans[lid];
+                const status = L.returned ? 'Returned' : (new Date(L.due) < new Date() ? 'Overdue' : 'On Loan');
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td>${lid}</td><td>${L.bookId} — ${state.books[L.bookId]?.title||''}</td><td>${L.memberId} — ${state.members[L.memberId]?.name||''}</td><td>${L.due}</td><td class="muted">${status}</td><td>${L.returned?'<button data-id="'+lid+'" class="clear">Clear</button>':'<button data-id="'+lid+'" class="return">Return</button>'}</td>`;
+                loansTableBody.appendChild(tr);
+            });
+
+            // loan selects
+            const loanBook = document.getElementById('loan-book');
+            loanBook.innerHTML = '';
+            Object.keys(state.books).forEach(k => {
+                const b = state.books[k];
+                const opt = document.createElement('option');
+                opt.value = k;
+                opt.textContent = `${k} — ${b.title} (${b.copies_available})`;
+                loanBook.appendChild(opt);
+            });
+            const loanMember = document.getElementById('loan-member');
+            loanMember.innerHTML = '';
+            Object.keys(state.members).forEach(k => {
+                const m = state.members[k];
+                const opt = document.createElement('option');
+                opt.value = k;
+                opt.textContent = `${k} — ${m.name}`;
+                loanMember.appendChild(opt);
+            });
+        }
+
+        // actions
+        document.getElementById('quick-add').addEventListener('click', () => {
+            const t = document.getElementById('quick-title').value.trim();
+            const a = document.getElementById('quick-author').value.trim();
+            const c = parseInt(document.getElementById('quick-copies').value || '1');
+            if (!t) return alert('Title required');
+            const bid = id('b');
+            state.books[bid] = {
+                title: t,
+                author: a || 'Unknown',
+                copies_total: c,
+                copies_available: c,
+                isbn: ''
+            };
+            save(state);
+            render();
+            document.getElementById('quick-title').value = '';
+            document.getElementById('quick-author').value = '';
+            document.getElementById('quick-copies').value = '';
+        });
+
+        document.getElementById('new-btn').addEventListener('click', () => {
+            alert('This demo is client side only. Use the quick-add or fill forms in Members/Loans.');
+        });
+
+        document.getElementById('export').addEventListener('click', () => {
+            const a = document.createElement('a');
+            a.href = 'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(state, null, 2));
+            a.download = 'library_export.json';
+            a.click();
+        });
+
+        // nav
+        navs.forEach(n => n.addEventListener('click', () => {
+            navs.forEach(x => x.classList.remove('active'));
+            n.classList.add('active');
+            const view = n.getAttribute('data-view');
+            booksView.style.display = view === 'books' ? 'block' : 'none';
+            membersView.style.display = view === 'members' ? 'block' : 'none';
+            loansView.style.display = view === 'loans' ? 'block' : 'none';
+            if (view === 'books') {
+                viewTitle.textContent = 'Books';
+                viewSub.textContent = 'Manage book inventory and availability'
+            }
+            if (view === 'members') {
+                viewTitle.textContent = 'Members';
+                viewSub.textContent = 'Manage library members'
+            }
+            if (view === 'loans') {
+                viewTitle.textContent = 'Loans';
+                viewSub.textContent = 'Loan and return books'
+            }
+        }));
+
+        // search
+        searchInput.addEventListener('input', render);
+
+        // add member
+        document.getElementById('add-member').addEventListener('click', () => {
+            const name = document.getElementById('member-name').value.trim();
+            const email = document.getElementById('member-email').value.trim();
+            if (!name) return alert('Name required');
+            const mid = id('m');
+            state.members[mid] = {
+                name,
+                email,
+                joined: todayStr()
+            };
+            save(state);
+            render();
+            document.getElementById('member-name').value = '';
+            document.getElementById('member-email').value = '';
+        });
+
+        // loan
+        document.getElementById('loan-btn').addEventListener('click', () => {
+            const bookId = document.getElementById('loan-book').value;
+            const memberId = document.getElementById('loan-member').value;
+            if (!bookId || !memberId) return alert('Select book and member');
+            const book = state.books[bookId];
+            if (book.copies_available <= 0) return alert('No copies available');
+            const lid = id('l');
+            const due = daysFromNow(14);
+            state.loans[lid] = {
+                bookId,
+                memberId,
+                loaned: todayStr(),
+                due,
+                returned: false
+            };
+            book.copies_available -= 1;
+            save(state);
+            render();
+        });
+
+        // delegate table buttons
+        document.addEventListener('click', (e) => {
+            if (e.target.matches('button.edit')) {
+                const bid = e.target.dataset.id;
+                const b = state.books[bid];
+                const newTitle = prompt('Title', b.title);
+                if (newTitle == null) return;
+                const newAuthor = prompt('Author', b.author);
+                if (newAuthor == null) return;
+                const copies = parseInt(prompt('Total copies', b.copies_total));
+                if (isNaN(copies)) return alert('Invalid');
+                const diff = copies - b.copies_total;
+                b.title = newTitle;
+                b.author = newAuthor;
+                b.copies_total = copies;
+                b.copies_available = Math.max(0, b.copies_available + diff);
+                save(state);
+                render();
+            }
+            if (e.target.matches('button.del')) {
+                const bid = e.target.dataset.id;
+                if (!confirm('Delete book ' + bid + '?')) return;
+                delete state.books[bid];
+                save(state);
+                render();
+            }
+            if (e.target.matches('button.delm')) {
+                const mid = e.target.dataset.id;
+                if (!confirm('Remove member ' + mid + '?')) return;
+                delete state.members[mid];
+                save(state);
+                render();
+            }
+            if (e.target.matches('button.return')) {
+                const lid = e.target.dataset.id;
+                const L = state.loans[lid];
+                if (!L) return;
+                L.returned = true;
+                state.books[L.bookId].copies_available += 1;
+                save(state);
+                render();
+            }
+            if (e.target.matches('button.clear')) {
+                const lid = e.target.dataset.id;
+                if (!confirm('Remove loan record ' + lid + '?')) return;
+                delete state.loans[lid];
+                save(state);
+                render();
+            }
+        });
+
+        // initial sample data if empty
+        if (Object.keys(state.books).length === 0) {
+            const b1 = id('b');
+            state.books[b1] = {
+                title: 'The Pragmatic Programmer',
+                author: 'Andrew Hunt',
+                copies_total: 2,
+                copies_available: 2,
+                isbn: '978-0201616224'
+            };
+            const b2 = id('b');
+            state.books[b2] = {
+                title: 'Clean Code',
+                author: 'Robert C. Martin',
+                copies_total: 1,
+                copies_available: 1,
+                isbn: '978-0132350884'
+            };
+            save(state);
+        }
+        if (Object.keys(state.members).length === 0) {
+            const m1 = id('m');
+            state.members[m1] = {
+                name: 'Alice',
+                email: 'alice@example.com',
+                joined: todayStr()
+            };
+            const m2 = id('m');
+            state.members[m2] = {
+                name: 'Bob',
+                email: 'bob@example.com',
+                joined: todayStr()
+            };
+            save(state);
+        }
+
+        render();
+    </script>
+</body>
+
+</html>
