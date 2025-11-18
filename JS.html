@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Interactive Task Manager</title>
+  <meta name="description" content="Add, delete, and mark tasks complete. Uses localStorage for persistence." />
+  <style>
+    :root{
+      --bg:#0f1724; /* dark navy */
+      --card:#0b1220;
+      --muted:#9aa4b2;
+      --accent:#7c5cff;
+      --success:#16a34a;
+      --danger:#ef4444;
+      --glass: rgba(255,255,255,0.03);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      background:linear-gradient(180deg,var(--bg) 0%, #071124 100%);
+      color:#e6eef8;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      display:flex;align-items:center;justify-content:center;padding:32px;
+    }
+    .container{
+      width:100%;max-width:820px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:14px;padding:22px;box-shadow: 0 10px 30px rgba(2,6,23,0.6);
+      border:1px solid rgba(255,255,255,0.03);
+    }
+    header{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+    .logo{width:56px;height:56px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#4fa3ff);display:flex;align-items:center;justify-content:center;font-weight:700;color:#07203b}
+    h1{font-size:20px;margin:0}
+    p.lead{margin:4px 0 0;color:var(--muted);font-size:13px}
+
+    form.control{display:flex;gap:10px;margin-top:6px}
+    input[type="text"]{flex:1;padding:12px 14px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:var(--glass);color:inherit;font-size:14px}
+    input[type="text"]::placeholder{color:var(--muted)}
+    button.add{padding:10px 14px;border-radius:10px;border:0;background:linear-gradient(90deg,var(--accent),#4fa3ff);color:#042033;font-weight:600;cursor:pointer}
+    button.add:active{transform:translateY(1px)}
+
+    .meta{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
+    .filters{display:flex;gap:8px}
+    .filters button{background:transparent;border:1px solid rgba(255,255,255,0.03);padding:8px 10px;border-radius:8px;color:var(--muted);cursor:pointer}
+    .filters button.active{border-color:transparent;background:rgba(255,255,255,0.02);color:var(--accent);font-weight:600}
+
+    .list{margin-top:16px;display:grid;gap:10px}
+    .task{display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00));border:1px solid rgba(255,255,255,0.02)}
+    .task .title{flex:1;word-break:break-word}
+    .task.completed .title{text-decoration:line-through;color:rgba(255,255,255,0.45)}
+
+    .btn-icon{background:transparent;border:0;padding:6px;border-radius:8px;cursor:pointer}
+    .btn-icon:hover{background:rgba(255,255,255,0.02)}
+
+    .count{color:var(--muted);font-size:13px}
+
+    .empty{padding:30px;border-radius:10px;text-align:center;color:var(--muted);background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00));border:1px dashed rgba(255,255,255,0.02)}
+
+    footer.tools{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
+    .danger{background:transparent;border:1px solid rgba(255,255,255,0.03);padding:8px 10px;border-radius:8px;color:var(--muted);cursor:pointer}
+
+    /* small screens */
+    @media (max-width:520px){.container{padding:14px}.logo{width:48px;height:48px}.meta{flex-direction:column;align-items:flex-start;gap:8px}.filters{flex-wrap:wrap}}
+  </style>
+</head>
+<body>
+  <main class="container" role="application" aria-labelledby="app-title">
+    <header>
+      <div class="logo" aria-hidden>TM</div>
+      <div>
+        <h1 id="app-title">Interactive Task Manager</h1>
+        <p class="lead">Add tasks, mark complete, delete, and keep them in your browser.</p>
+      </div>
+    </header>
+
+    <form id="task-form" class="control" aria-label="Add a new task">
+      <input id="task-input" type="text" placeholder="Add a new task (e.g. Buy groceries)" maxlength="200" required aria-required="true" />
+      <button type="submit" class="add">Add Task</button>
+    </form>
+
+    <div class="meta">
+      <div class="filters" role="tablist" aria-label="Filter tasks">
+        <button data-filter="all" class="active" role="tab" aria-selected="true">All</button>
+        <button data-filter="active" role="tab">Active</button>
+        <button data-filter="completed" role="tab">Completed</button>
+      </div>
+      <div class="count" id="task-count">0 tasks</div>
+    </div>
+
+    <div id="task-list" class="list" aria-live="polite" aria-relevant="additions removals"></div>
+
+    <div id="empty" class="empty" hidden>
+      <p><strong>No tasks yet — add something to get started!</strong></p>
+      <p style="margin-top:8px;color:var(--muted)">Tip: press Enter to add a task quickly.</p>
+    </div>
+
+    <footer class="tools">
+      <div>
+        <button id="clear-completed" class="danger">Clear completed</button>
+        <button id="export" class="danger">Export JSON</button>
+      </div>
+      <div style="color:var(--muted);font-size:13px">Built for learning — local only</div>
+    </footer>
+  </main>
+
+  <script>
+    // Task Manager - single-file
+    (function(){
+      const STORAGE_KEY = 'tasks-v1';
+      const form = document.getElementById('task-form');
+      const input = document.getElementById('task-input');
+      const listEl = document.getElementById('task-list');
+      const countEl = document.getElementById('task-count');
+      const emptyEl = document.getElementById('empty');
+      const filters = Array.from(document.querySelectorAll('.filters button'));
+      const clearBtn = document.getElementById('clear-completed');
+      const exportBtn = document.getElementById('export');
+
+      let tasks = [];
+      let filter = 'all';
+
+      // Utilities
+      const uid = ()=>Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+
+      function save(){
+        try{localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));}catch(e){console.warn('Could not save to localStorage', e)}
+      }
+
+      function load(){
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if(!raw) return [];
+        try{return JSON.parse(raw);}catch(e){console.warn('Invalid data in storage'); return []}
+      }
+
+      function render(){
+        listEl.innerHTML = '';
+        const visible = tasks.filter(t=>{
+          if(filter==='active') return !t.done;
+          if(filter==='completed') return t.done;
+          return true;
+        });
+
+        if(visible.length===0){ emptyEl.hidden = false; } else { emptyEl.hidden = true; }
+
+        visible.forEach(task=>{
+          const item = document.createElement('div');
+          item.className = 'task' + (task.done ? ' completed' : '');
+          item.dataset.id = task.id;
+
+          // checkbox / toggle
+          const chk = document.createElement('button');
+          chk.className = 'btn-icon';
+          chk.setAttribute('aria-label', task.done ? 'Mark as not completed' : 'Mark as completed');
+          chk.innerHTML = task.done ? '✔️' : '◻️';
+          chk.addEventListener('click', ()=>{
+            toggle(task.id);
+          });
+
+          // title
+          const title = document.createElement('div');
+          title.className = 'title';
+          title.tabIndex = 0; // allow focus
+          title.textContent = task.text;
+          title.addEventListener('dblclick', ()=>{ startEdit(task.id, title); });
+          // keyboard edit support
+          title.addEventListener('keydown', (e)=>{
+            if(e.key==='Enter'){ e.preventDefault(); startEdit(task.id, title); }
+          });
+
+          // timestamp
+          const subt = document.createElement('div');
+          subt.style=colorStyle();
+          subt.style.fontSize='12px';
+          subt.style.marginRight='8px';
+          subt.style.color='var(--muted)';
+          subt.textContent = timeAgo(task.createdAt);
+
+          // delete
+          const del = document.createElement('button');
+          del.className = 'btn-icon';
+          del.setAttribute('aria-label','Delete task');
+          del.innerHTML = '🗑️';
+          del.addEventListener('click', ()=>{ remove(task.id); });
+
+          item.appendChild(chk);
+          item.appendChild(title);
+          item.appendChild(subt);
+          item.appendChild(del);
+
+          listEl.appendChild(item);
+        });
+
+        updateCount();
+      }
+
+      function colorStyle(){ return ''; }
+
+      function timeAgo(ts){
+        if(!ts) return '';
+        const diff = Date.now() - ts;
+        const s = Math.floor(diff/1000);
+        if(s<60) return s + 's ago';
+        const m = Math.floor(s/60);
+        if(m<60) return m + 'm ago';
+        const h = Math.floor(m/60);
+        if(h<24) return h + 'h ago';
+        const d = Math.floor(h/24);
+        return d + 'd ago';
+      }
+
+      function updateCount(){
+        const total = tasks.length;
+        const active = tasks.filter(t=>!t.done).length;
+        countEl.textContent = total === 1 ? '1 task' : total + ' tasks';
+      }
+
+      // actions
+      function add(text){
+        const trimmed = text.trim();
+        if(!trimmed) return false;
+        const task = { id: uid(), text: trimmed, done:false, createdAt: Date.now() };
+        tasks.unshift(task); // newest on top
+        save(); render();
+        return true;
+      }
+
+      function remove(id){
+        tasks = tasks.filter(t=>t.id!==id);
+        save(); render();
+      }
+
+      function toggle(id){
+        tasks = tasks.map(t=> t.id===id ? Object.assign({},t,{done:!t.done}) : t);
+        save(); render();
+      }
+
+      function clearCompleted(){
+        tasks = tasks.filter(t=>!t.done);
+        save(); render();
+      }
+
+      function startEdit(id, titleNode){
+        const task = tasks.find(t=>t.id===id);
+        if(!task) return;
+        const input = document.createElement('input');
+        input.type='text';
+        input.value = task.text;
+        input.maxLength = 200;
+        input.style.flex = '1';
+        input.addEventListener('keydown', (e)=>{
+          if(e.key==='Enter'){ finishEdit(); }
+          if(e.key==='Escape'){ render(); }
+        });
+        input.addEventListener('blur', finishEdit);
+        titleNode.replaceWith(input);
+        input.focus();
+
+        function finishEdit(){
+          const val = input.value.trim();
+          if(val.length===0){ remove(id); return; }
+          tasks = tasks.map(t=> t.id===id ? Object.assign({},t,{text:val}) : t);
+          save(); render();
+        }
+      }
+
+      // events
+      form.addEventListener('submit', (e)=>{
+        e.preventDefault();
+        const ok = add(input.value);
+        if(ok){ input.value=''; input.focus(); }
+      });
+
+      filters.forEach(btn=>{
+        btn.addEventListener('click', ()=>{
+          filters.forEach(b=>{ b.classList.remove('active'); b.setAttribute('aria-selected','false'); });
+          btn.classList.add('active'); btn.setAttribute('aria-selected','true');
+          filter = btn.dataset.filter;
+          render();
+        });
+      });
+
+      clearBtn.addEventListener('click', ()=>{
+        const confirmed = confirm('Clear all completed tasks?');
+        if(confirmed) clearCompleted();
+      });
+
+      exportBtn.addEventListener('click', ()=>{
+        const data = JSON.stringify(tasks, null, 2);
+        const blob = new Blob([data], {type:'application/json'});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'tasks.json';
+        document.body.appendChild(a); a.click(); a.remove();
+        URL.revokeObjectURL(url);
+      });
+
+      // initialise
+      tasks = load();
+      render();
+
+      // accessibility: focus input on load
+      input.focus();
+
+      // small helper: seed sample tasks when empty (optional)
+      if(tasks.length===0){
+        // Uncomment to add sample tasks on first load
+        // add('Welcome! This is a sample task — double-click to edit.');
+      }
+
+    })();
+  </script>
+</body>
+</html>
