@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Weather App</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Poppins", sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #4facfe, #00f2fe);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 450px;
+            background: #ffffff;
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0px 8px 25px rgba(0, 0, 0, 0.2);
+            text-align: center;
+            animation: fadeIn 0.6s ease;
+        }
+        
+        @keyframes fadeIn {
+            0% {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        input {
+            width: 100%;
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid #ccc;
+            font-size: 16px;
+            margin-bottom: 15px;
+            outline: none;
+        }
+        
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #4facfe;
+            border: none;
+            border-radius: 10px;
+            color: #fff;
+            font-size: 17px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        
+        button:hover {
+            background: #008cff;
+        }
+        
+        .weather-box {
+            margin-top: 20px;
+            display: none;
+        }
+        
+        .weather-box img {
+            width: 120px;
+        }
+        
+        .temp {
+            font-size: 40px;
+            margin: 10px 0;
+            font-weight: bold;
+        }
+        
+        .desc {
+            font-size: 20px;
+            margin-bottom: 10px;
+        }
+        
+        .details {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+            background: #f3f3f3;
+            padding: 15px;
+            border-radius: 10px;
+        }
+        
+        .details div {
+            width: 48%;
+        }
+        
+        .details span {
+            font-size: 22px;
+            font-weight: bold;
+            display: block;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <h2>🌤 Weather App</h2>
+
+        <input type="text" id="cityInput" placeholder="Enter city name..." />
+        <button onclick="getWeather()">Get Weather</button>
+
+        <div class="weather-box" id="weatherBox">
+            <img id="weatherIcon" src="" alt="Weather Icon" />
+            <div class="temp" id="temperature"></div>
+            <div class="desc" id="description"></div>
+
+            <div class="details">
+                <div>
+                    <p>Humidity</p>
+                    <span id="humidity"></span>
+                </div>
+
+                <div>
+                    <p>Wind Speed</p>
+                    <span id="wind"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_KEY = "62f268ec88786f225e2fb169e5bd4aef";
+
+        async function getWeather() {
+            const city = document.getElementById("cityInput").value;
+            if (city.trim() === "") {
+                alert("Please enter a city name");
+                return;
+            }
+
+            const url = `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${API_KEY}&units=metric`;
+
+            try {
+                const response = await fetch(url);
+                if (!response.ok) throw new Error("City not found");
+
+                const data = await response.json();
+
+                document.getElementById("weatherIcon").src =
+                    `https://openweathermap.org/img/wn/${data.weather[0].icon}@2x.png`;
+
+                document.getElementById("temperature").innerHTML =
+                    `${data.main.temp}°C`;
+
+                document.getElementById("description").innerHTML =
+                    data.weather[0].description.toUpperCase();
+
+                document.getElementById("humidity").innerText =
+                    `${data.main.humidity}%`;
+
+                document.getElementById("wind").innerText =
+                    `${data.wind.speed} m/s`;
+
+                document.getElementById("weatherBox").style.display = "block";
+
+            } catch (error) {
+                alert("Invalid city name. Try again!");
+            }
+        }
+    </script>
+
+</body>
+
+</html>
